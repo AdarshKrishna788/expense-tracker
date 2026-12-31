@@ -39,10 +39,10 @@ Passwords are stored as scrypt hashes, and login sessions use HttpOnly cookies. 
 ## Deploy to Vercel
 
 1. Push this repository to GitHub.
-2. Import it in Vercel and leave the framework/root directory at the repository root.
+2. Import it in Vercel, keep the root directory at the repository root, and use **Services** to deploy the detected `client` and `server` apps together.
 3. In **Project Settings > Environment Variables**, set `MONGODB_URI` to a MongoDB Atlas connection string.
-4. Optionally set `SEED_SAMPLE_DATA=true` to seed the database on first use.
-5. Deploy. Vercel builds the Vite app and exposes Express through `/api/*`.
+4. Optionally set `SEED_SAMPLE_DATA=true` to seed sample data on first account registration.
+5. Deploy. Vercel routes `/api/*` to Express and other paths to the Vite frontend as configured in `vercel.json`.
 
 In MongoDB Atlas, allow network access from `0.0.0.0/0` or add Vercel's current outbound IP ranges. Database credentials must be environment variables and must never be committed.
 
