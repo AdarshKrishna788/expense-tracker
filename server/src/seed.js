@@ -52,10 +52,12 @@ export function buildSampleExpenses(today = new Date()) {
 }
 
 // Runs once, on the very first start. Deleted data never comes back.
-export async function seedIfFirstRun(enabled = true) {
-  if (await Settings.exists({ _id: 'app' })) return false;
-  const addSamples = enabled && (await Expense.countDocuments()) === 0;
-  if (addSamples) await Expense.insertMany(buildSampleExpenses());
-  await Settings.create({ _id: 'app', seeded: addSamples, monthlyBudget: addSamples ? 30000 : 0 });
+export async function seedIfFirstRun(userId, enabled = true) {
+  if (await Settings.exists({ _id: userId })) return false;
+  const addSamples = enabled && (await Expense.countDocuments({ userId })) === 0;
+  if (addSamples) {
+    await Expense.insertMany(buildSampleExpenses().map((expense) => ({ ...expense, userId })));
+  }
+  await Settings.create({ _id: userId, seeded: addSamples, monthlyBudget: addSamples ? 30000 : 0 });
   return addSamples;
 }

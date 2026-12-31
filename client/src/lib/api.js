@@ -11,11 +11,19 @@ async function request(path, method = 'GET', body) {
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
-  if (!res.ok || data === null) throw new Error(data?.message || 'Cannot reach the server. Is it running?');
+  if (!res.ok || (res.status !== 204 && data === null)) {
+    const error = new Error(data?.message || 'Cannot reach the server. Is it running?');
+    error.status = res.status;
+    throw error;
+  }
   return data;
 }
 
 export const api = {
+  me: () => request('/auth/me'),
+  signup: (credentials) => request('/auth/signup', 'POST', credentials),
+  login: (credentials) => request('/auth/login', 'POST', credentials),
+  logout: () => request('/auth/logout', 'POST', {}),
   list: () => request('/expenses'),
   create: (expense) => request('/expenses', 'POST', expense),
   update: (id, expense) => request(`/expenses/${id}`, 'PUT', expense),

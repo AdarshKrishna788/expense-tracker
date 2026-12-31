@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, History as HistoryIcon, LayoutDashboard, Plus, Target, Wallet } from 'lucide-react';
+import { BarChart3, History as HistoryIcon, LayoutDashboard, LogOut, Plus, Target, Wallet } from 'lucide-react';
+import AuthPage from './components/AuthPage.jsx';
 import ExpenseForm from './components/ExpenseForm.jsx';
 import { api } from './lib/api.js';
 import { money, todayISO } from './lib/format.js';
@@ -20,6 +21,8 @@ const readTab = () => TABS.find((t) => `#${t.id}` === window.location.hash)?.id 
 const newestFirst = (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [tab, setTab] = useState(readTab);
   const [expenses, setExpenses] = useState([]);
   const [budget, setBudget] = useState(0);
@@ -35,12 +38,24 @@ export default function App() {
       setBudget(settings.monthlyBudget);
       setStatus('ready');
     } catch (e) {
+      if (e.status === 401) {
+        setUser(null);
+        setExpenses([]);
+        setBudget(0);
+        setStatus('loading');
+        return;
+      }
       setStatus((s) => (s === 'ready' ? s : e.message));
     }
   }, []);
 
   useEffect(() => {
-    load();
+    api.me().then(({ user: currentUser }) => {
+      setUser(currentUser);
+      load();
+    }).catch((error) => {
+      if (error.status !== 401) setStatus(error.message);
+    }).finally(() => setAuthLoading(false));
     const onHash = () => { setTab(readTab()); window.scrollTo(0, 0); };
     // Coming back to the app: pick up a new day and changes made on another device.
     const onVisible = () => { if (!document.hidden) { setDay(todayISO()); load(); } };
@@ -57,6 +72,30 @@ export default function App() {
     const timer = setTimeout(() => setToast(''), 3500);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  async function logout() {
+    try {
+      await api.logout();
+      setUser(null);
+      setExpenses([]);
+      setBudget(0);
+      setStatus('loading');
+    } catch (error) {
+      setToast(error.message);
+    }
+  }
+
+  if (authLoading) {
+    return <p className="grid min-h-screen place-items-center text-slate-500">Loading…</p>;
+  }
+
+  if (!user) {
+    return <AuthPage onAuthenticated={(authenticatedUser) => {
+      setUser(authenticatedUser);
+      setStatus('loading');
+      load();
+    }} />;
+  }
 
   async function saveExpense(data) {
     const isNew = editing === 'new';
@@ -115,11 +154,15 @@ export default function App() {
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4">
           <span className="rounded-xl bg-indigo-600 p-2 text-white"><Wallet className="size-5" aria-hidden /></span>
           <h1 className="text-lg font-bold">Expense Tracker</h1>
+          <span className="hidden max-w-48 truncate text-sm text-slate-500 sm:block">{user.email}</span>
           <nav className="ml-auto hidden gap-1 md:flex">
             {TABS.map((t) => link(t, 'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold'))}
           </nav>
           <button type="button" className="btn-primary hidden md:inline-flex" onClick={() => setEditing('new')} disabled={status !== 'ready'}>
             <Plus className="size-4" aria-hidden /> Add expense
+          </button>
+          <button type="button" className="ml-auto rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:ml-0" onClick={logout} aria-label="Log out">
+            <LogOut className="size-5" aria-hidden />
           </button>
         </div>
       </header>
