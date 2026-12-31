@@ -1,0 +1,12 @@
+{
+  "name": "expense-tracker-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": { "express": "^5.1.0", "mongoose": "^9.13.6", "dotenv": "^18.0.10" }
+}
